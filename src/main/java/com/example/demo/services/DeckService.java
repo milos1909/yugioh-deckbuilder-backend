@@ -1,86 +1,27 @@
 package com.example.demo.services;
 
-import org.springframework.data.domain.PageRequest;
-import org.springframework.stereotype.Service;
-import com.example.demo.entities.Card;
-import com.example.demo.entities.Deck;
-import com.example.demo.mappers.DeckMapper;
-import com.example.demo.models.DeckModel;
-import com.example.demo.models.DeckPageModel;
-import com.example.demo.repositories.ICardRepository;
-import com.example.demo.repositories.IDeckRepository;
-import lombok.RequiredArgsConstructor;
+import com.example.demo.dto.deck.DeckMetadataRequest;
+import com.example.demo.dto.deck.DeckPageResponse;
+import com.example.demo.dto.deck.DeckPageRequest;
+import com.example.demo.dto.deck.DeckRequest;
+import com.example.demo.dto.deck.DeckResponse;
+import com.example.demo.dto.deck.DeckSearchRequest;
+import com.example.demo.dto.deck.DeckSummaryResponse;
 
-@Service
-@RequiredArgsConstructor
-public class DeckService implements IDeckService {
+public interface DeckService {
+    DeckPageResponse findPublicDecks(DeckSearchRequest request);
 
-    private final IDeckRepository deckRepository;
-    private final ICardRepository cardRepository;
+    DeckPageResponse findMyDecks(DeckPageRequest request, Integer userId);
 
-    @Override
-    public DeckPageModel findPagedList(PageRequest pageRequest, Integer userId) {
-        var result = deckRepository.findDecksByUserId(userId , pageRequest);
-        return DeckMapper.toModelPagedList(result);
-    }
+    DeckResponse findDeckById(Integer deckId, Integer viewerId);
 
-    @Override
-    public DeckModel findDeckById(Integer deckId) {
-        var result = deckRepository.findById(deckId).orElseThrow(() -> new RuntimeException("Deck not found"));;
-        return DeckMapper.toModel(result);
-    }
+    DeckSummaryResponse update(Integer deckId, DeckRequest request, Integer userId);
 
-    @Override
-    public void update(DeckModel deckModel) {
-        Deck deck = deckRepository.findById(deckModel.getId())
-                        .orElseThrow(() -> new RuntimeException("User not found"));
+    DeckSummaryResponse updateMetadata(Integer deckId, DeckMetadataRequest request, Integer userId);
 
-        deck.setName(deckModel.getName());
-        deckRepository.save(deck);
+    void delete(Integer deckId, Integer userId);
 
+    DeckSummaryResponse create(DeckRequest request, Integer userId);
 
-    }
-
-    @Override
-    public void delete(DeckModel deckModel) {
-        Deck deck = deckRepository.findById(deckModel.getId())
-                        .orElseThrow(() -> new RuntimeException("User not found"));
-
-        deck.getCards().clear();
-        deckRepository.delete(deck);
-    }
-
-    @Override
-    public void create(Integer userId) {
-        Deck entity = new Deck();
-        entity.setName("New deck");
-        entity.setUserId(userId);
-
-        deckRepository.save(entity);
-    }
-
-    @Override
-    public void addCardToDeck(Integer deckId, Integer cardId) {
-        Deck deck = deckRepository.findById(deckId)
-                .orElseThrow(() -> new RuntimeException("Deck not found"));
-
-        Card card = cardRepository.findById(cardId)
-                .orElseThrow(() -> new RuntimeException("Card not found"));
-
-        deck.getCards().add(card);
-        deckRepository.save(deck);
-    }
-
-    @Override
-    public void removeCardFromDeck(Integer deckId, Integer cardId) {
-        Deck deck = deckRepository.findById(deckId)
-                .orElseThrow(() -> new RuntimeException("Deck not found"));
-
-        Card card = cardRepository.findById(cardId)
-                .orElseThrow(() -> new RuntimeException("Card not found"));
-
-        deck.getCards().remove(card);
-        deckRepository.save(deck);
-    }
-
+    DeckSummaryResponse copy(Integer deckId, Integer userId);
 }

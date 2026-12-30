@@ -1,69 +1,40 @@
 package com.example.demo.mappers;
 
 import com.example.demo.entities.Deck;
-import com.example.demo.models.CardModel;
-import com.example.demo.models.DeckModel;
-import com.example.demo.models.DeckPageModel;
-
-import java.util.ArrayList;
-import java.util.List;
+import com.example.demo.entities.DeckCard;
+import com.example.demo.dto.deck.DeckCardResponse;
+import com.example.demo.dto.deck.DeckPageResponse;
+import com.example.demo.dto.deck.DeckResponse;
+import com.example.demo.dto.deck.DeckSummaryResponse;
 
 import org.springframework.data.domain.Page;
 
 public class DeckMapper {
 
-    private static boolean isExtraDeckType(String type) {
-    return type != null && (
-        type.contains("Fusion Monster") ||
-        type.contains("Fusion Pendulum Effect Monster")||
-        type.contains("Synchro Monster") ||
-        type.contains("Synchro Pendulum Effect Monster")||
-        type.contains("XYZ Monster") ||
-        type.contains("XYZ Pendulum Effect Monster")||
-        type.contains("Link Monster")
-    );
-}
-
-    public static DeckModel toModel(Deck entity) {
-        List<CardModel> cards = CardMapper.toModelList(entity.getCards());
-        List<CardModel> main = new ArrayList<>();
-        List<CardModel> extra = new ArrayList<>();
-
-        for (CardModel card : cards) {
-            String type = card.getType();
-
-            if (isExtraDeckType(type)) {
-                extra.add(card);
-            } else {
-                main.add(card);
-            }
-        }
-
-        return DeckModel.builder()
-                .id(entity.getId())
-                .name(entity.getName())
-                .userId(entity.getUserId())
-                .main(main)
-                .extra(extra)
-                .build();
-
+    public static DeckSummaryResponse toSummary(Deck deck) {
+        var cover = deck.getCoverCard();
+        return new DeckSummaryResponse(
+                deck.getId(), deck.getName(), deck.getDescription(),
+                cover == null ? null : cover.getId(), deck.getType(), deck.isPublic(),
+                deck.getViewCount(), deck.getCreatedAt(), deck.getUpdatedAt());
     }
 
-    public static List<DeckModel> toModelList(List<Deck> entities) {
-        var list = new ArrayList<DeckModel>();
-
-        for (var entity : entities) {
-            list.add(toModel(entity));
-        }
-
-        return list;
+    public static DeckResponse toResponse(Deck deck, Integer viewerId) {
+        var owner = deck.getUser();
+        var user = new DeckResponse.Owner(owner.getId(), owner.getUsername());
+        var cards = deck.getDeckCards().stream().map(DeckMapper::toCardResponse).toList();
+        var details = new DeckResponse.Details(toSummary(deck), user, cards);
+        return new DeckResponse(details, viewerId != null && viewerId.equals(owner.getId()));
     }
 
-    public static DeckPageModel toModelPagedList(Page<Deck> pageEntity){
-        return DeckPageModel.builder()
-                .decks(toModelList(pageEntity.getContent()))
-                .totalPages(pageEntity.getTotalPages())
-                .totalElements(pageEntity.getTotalElements())
-                .build();
+    private static DeckCardResponse toCardResponse(DeckCard entry) {
+        var card = CardMapper.toResponse(entry.getCard());
+        return new DeckCardResponse(entry.getId(), card.id(), entry.getSection(), entry.getQuantity(), card);
+    }
+
+    public static DeckPageResponse toSummaryPage(Page<Deck> pageEntity) {
+        return new DeckPageResponse(
+                pageEntity.map(DeckMapper::toSummary).getContent(),
+                pageEntity.getTotalPages(), pageEntity.getTotalElements());
     }
 }

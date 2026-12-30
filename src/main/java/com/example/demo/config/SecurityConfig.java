@@ -1,6 +1,5 @@
 package com.example.demo.config;
 
-import com.example.demo.constants.RoleConstants;
 import com.example.demo.filters.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -35,9 +34,12 @@ public class SecurityConfig {
                 .disable()
                 .authorizeHttpRequests()
                 .requestMatchers("/auth/**", "/card/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/images/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/deck", "/deck/{id:[0-9]+}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/set", "/set/{setName}").permitAll()
+                .requestMatchers(HttpMethod.HEAD, "/images/**").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/deck/**").hasRole(RoleConstants.USER)
-                .requestMatchers("/user/**").hasRole(RoleConstants.ADMIN)
+                .requestMatchers("/deck/**").authenticated()
                 .anyRequest()
                 .authenticated()
                 .and()
@@ -54,8 +56,8 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of("http://localhost:3000"));
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT"));
+        configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://127.0.0.1:5173"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         configuration.setAllowCredentials(true);
 
